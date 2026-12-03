@@ -1,0 +1,78 @@
+name: Build CSGO x64 Offline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-x64:
+    runs-on: windows-latest
+
+    env:
+      ALLOW_SOLO_PANORAMA: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Patch vcvars64.bat paths for GitHub Runner
+        shell: pwsh
+        run: |
+          $vsEnterprise = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          Get-ChildItem -Path tools, steam_api_stub -Filter *.bat -Recurse | ForEach-Object {
+            (Get-Content $_.FullName) -replace 'C:\\Program Files \(x86\)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64\.bat', $vsEnterprise | Set-Content $_.FullName
+          }
+
+      - name: Map C:\Games\CSGO, vcpkg & Stage Prebuilt DLLs
+        shell: cmd
+        run: |
+          mkdir C:\Games
+          mklink /J C:\Games\CSGO "%GITHUB_WORKSPACE%"
+          mkdir C:\Games\CSGO\third_party\GameNetworkingSockets
+          mklink /J C:\Games\CSGO\third_party\GameNetworkingSockets\vcpkg "%VCPKG_INSTALLATION_ROOT%"
+          mkdir C:\Games\CSGO\gameOffline64\bin\x64
+          mkdir C:\Games\CSGO\gameOffline64\csgo\bin\x64
+          xcopy /Y /I C:\Games\CSGO\prebuilt\* C:\Games\CSGO\gameOffline64\bin\
+          xcopy /Y /I C:\Games\CSGO\prebuilt\* C:\Games\CSGO\gameOffline64\bin\x64\
+
+      - name: Install & Stage Pango Dependencies via vcpkg
+        shell: cmd
+        run: |
+          "%VCPKG_INSTALLATION_ROOT%\vcpkg.exe" install pango:x64-windows fontconfig:x64-windows freetype:x64-windows glib:x64-windows --recurse
+          xcopy /Y /I "%VCPKG_INSTALLATION_ROOT%\installed\x64-windows\bin\*.dll" C:\Games\CSGO\gameOffline64\bin\
+          xcopy /Y /I "%VCPKG_INSTALLATION_ROOT%\installed\x64-windows\bin\*.dll" C:\Games\CSGO\gameOffline64\bin\x64\
+
+      - name: Build Core x64 NO_STEAM Stack
+        shell: cmd
+        run: |
+          call C:\Games\CSGO\tools\build_offline64_nosteam.bat
+
+      - name: Build Remaining 64-Bit Modules
+        shell: cmd
+        run: |
+          for %%s in (
+            build_server64.bat
+            build_materialsystem64.bat
+            build_stdshader64.bat
+            build_panoramauiclient64.bat
+            build_gcsdk64.bat
+            build_particles64.bat
+            build_pcre64.bat
+            build_phonon64.bat
+            build_raytrace64.bat
+            build_serverbrowser64.bat
+            build_soundsystem64.bat
+            build_steamnetworkingsockets64.bat
+            build_vaudio_x64.bat
+            build_video_stub64.bat
+          ) do (
+            echo === Running %%s ===
+            call C:\Games\CSGO\tools\%%s
+            if errorlevel 1 exit /b 1
+          )
+
+      - name: Upload Compiled x64 Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: csgo-x64-offline-binaries
+          path: gameOffline64/
+          retention-days: 5
