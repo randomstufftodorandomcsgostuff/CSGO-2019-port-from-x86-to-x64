@@ -1,0 +1,19 @@
+name: Debug Repo Paths
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: List directory layout and steam_api_stub
+        shell: cmd
+        run: |
+          dir
+          dir steam_api_stub /s
+          type steam_api_stub\build_offline_x64.bat 2>nul || echo build_offline_x64.bat not at root of steam_api_stub
