@@ -14,12 +14,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Patch all vcvars64.bat paths for GitHub Runner
+      - name: Initialize MSVC x64 Build Tools
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Strip hardcoded vcvars64.bat calls
         shell: pwsh
         run: |
-          $vsEnterprise = '"C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"'
           Get-ChildItem -Path . -Filter *.bat -Recurse | ForEach-Object {
-            (Get-Content $_.FullName) -replace '"[^"]*vcvars64\.bat"', $vsEnterprise | Set-Content $_.FullName
+            (Get-Content $_.FullName) -replace 'call "[^"]*vcvars64\.bat"', 'rem vcvars64 handled by actions' | Set-Content $_.FullName
           }
 
       - name: Map C:\Games\CSGO, Stub offline_closed & Stage Prebuilt DLLs
@@ -52,8 +56,6 @@ jobs:
           copy /Y C:\Games\CSGO\prebuilt\* C:\Games\CSGO\gameOffline64\bin\x64\
           (
             echo @echo on
-            echo call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-            echo if errorlevel 1 exit /b 1
             echo cd /d C:\Games\CSGO\steam_api_stub
             echo if not exist out_forwarder_x64 mkdir out_forwarder_x64
             echo cl /nologo /O2 /MD /EHsc /LD /DWIN64 /D_WIN64 /D_WINDOWS /DSTEAM_API_EXPORTS steam_api_forwarder.cpp /Fe:out_forwarder_x64\steam_api64.dll /Fo:out_forwarder_x64\steam_api_forwarder.obj /link /IMPLIB:out_forwarder_x64\steam_api64.lib /OUT:out_forwarder_x64\steam_api64.dll user32.lib
