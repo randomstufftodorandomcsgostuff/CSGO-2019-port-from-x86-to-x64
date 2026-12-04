@@ -22,17 +22,21 @@ jobs:
             (Get-Content $_.FullName) -replace '"[^"]*vcvars64\.bat"', $vsEnterprise | Set-Content $_.FullName
           }
 
-      - name: Map C:\Games\CSGO, vcpkg & Stage Prebuilt DLLs
+      - name: Map C:\Games\CSGO, Stub offline_closed & Stage Prebuilt DLLs
         shell: cmd
         run: |
-          mkdir C:\Games
+          if exist C:\Games\CSGO rmdir /S /Q C:\Games\CSGO
+          if not exist C:\Games mkdir C:\Games
           mklink /J C:\Games\CSGO "%GITHUB_WORKSPACE%"
-          mkdir C:\Games\CSGO\third_party\GameNetworkingSockets
+          if not exist C:\Games\CSGO\third_party\GameNetworkingSockets mkdir C:\Games\CSGO\third_party\GameNetworkingSockets
+          if exist C:\Games\CSGO\third_party\GameNetworkingSockets\vcpkg rmdir /S /Q C:\Games\CSGO\third_party\GameNetworkingSockets\vcpkg
           mklink /J C:\Games\CSGO\third_party\GameNetworkingSockets\vcpkg "%VCPKG_INSTALLATION_ROOT%"
+          mkdir C:\Games\CSGO\offline_closed\prebuilt
+          xcopy /Y /I C:\Games\CSGO\prebuilt\* C:\Games\CSGO\offline_closed\prebuilt\
+          echo @exit /b 0 > C:\Games\CSGO\offline_closed\build_closed_x64.bat
+          mkdir C:\Games\CSGO\csgo_src\csgo_scr\src\lib\public\x64
           mkdir C:\Games\CSGO\gameOffline64\bin\x64
           mkdir C:\Games\CSGO\gameOffline64\csgo\bin\x64
-          xcopy /Y /I C:\Games\CSGO\prebuilt\* C:\Games\CSGO\gameOffline64\bin\
-          xcopy /Y /I C:\Games\CSGO\prebuilt\* C:\Games\CSGO\gameOffline64\bin\x64\
 
       - name: Install & Stage Pango Dependencies via vcpkg
         shell: cmd
@@ -44,7 +48,6 @@ jobs:
       - name: Build Core x64 NO_STEAM Stack
         shell: cmd
         run: |
-          type C:\Games\CSGO\steam_api_stub\build_offline_x64.bat
           call C:\Games\CSGO\tools\build_offline64_nosteam.bat
 
       - name: Build Remaining 64-Bit Modules
