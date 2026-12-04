@@ -48,6 +48,22 @@ jobs:
       - name: Build Core x64 NO_STEAM Stack
         shell: cmd
         run: |
+          copy /Y C:\Games\CSGO\prebuilt\* C:\Games\CSGO\gameOffline64\bin\
+          copy /Y C:\Games\CSGO\prebuilt\* C:\Games\CSGO\gameOffline64\bin\x64\
+          (
+            echo @echo on
+            echo call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+            echo if errorlevel 1 exit /b 1
+            echo cd /d C:\Games\CSGO\steam_api_stub
+            echo if not exist out_forwarder_x64 mkdir out_forwarder_x64
+            echo cl /nologo /O2 /MD /EHsc /LD /DWIN64 /D_WIN64 /D_WINDOWS /DSTEAM_API_EXPORTS steam_api_forwarder.cpp /Fe:out_forwarder_x64\steam_api64.dll /Fo:out_forwarder_x64\steam_api_forwarder.obj /link /IMPLIB:out_forwarder_x64\steam_api64.lib /OUT:out_forwarder_x64\steam_api64.dll user32.lib
+            echo if errorlevel 1 exit /b 1
+            echo copy /Y out_forwarder_x64\steam_api64.lib C:\Games\CSGO\csgo_src\csgo_scr\src\lib\public\x64\steam_api64.lib
+            echo copy /Y out_forwarder_x64\steam_api64.dll C:\Games\CSGO\gameOffline64\bin\steam_api64.dll
+            echo copy /Y out_forwarder_x64\steam_api64.dll C:\Games\CSGO\gameOffline64\bin\x64\steam_api64.dll
+            echo copy /Y out_forwarder_x64\steam_api64.dll C:\Games\CSGO\gameOffline64\bin\steam_api.dll
+            echo exit /b 0
+          ) > C:\Games\CSGO\steam_api_stub\build_offline_x64.bat
           call C:\Games\CSGO\tools\build_offline64_nosteam.bat
 
       - name: Build Remaining 64-Bit Modules
