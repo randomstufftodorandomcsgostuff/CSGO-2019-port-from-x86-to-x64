@@ -14,12 +14,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Patch vcvars64.bat paths for GitHub Runner
+      - name: Patch all vcvars64.bat paths for GitHub Runner
         shell: pwsh
         run: |
-          $vsEnterprise = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          Get-ChildItem -Path tools, steam_api_stub -Filter *.bat -Recurse | ForEach-Object {
-            (Get-Content $_.FullName) -replace 'C:\\Program Files \(x86\)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64\.bat', $vsEnterprise | Set-Content $_.FullName
+          $vsEnterprise = '"C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"'
+          Get-ChildItem -Path . -Filter *.bat -Recurse | ForEach-Object {
+            (Get-Content $_.FullName) -replace '"[^"]*vcvars64\.bat"', $vsEnterprise | Set-Content $_.FullName
           }
 
       - name: Map C:\Games\CSGO, vcpkg & Stage Prebuilt DLLs
@@ -44,6 +44,7 @@ jobs:
       - name: Build Core x64 NO_STEAM Stack
         shell: cmd
         run: |
+          type C:\Games\CSGO\steam_api_stub\build_offline_x64.bat
           call C:\Games\CSGO\tools\build_offline64_nosteam.bat
 
       - name: Build Remaining 64-Bit Modules
