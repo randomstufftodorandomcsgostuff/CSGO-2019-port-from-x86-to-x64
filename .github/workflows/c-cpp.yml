@@ -14,6 +14,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout cstrike15_src fallback for vpc.exe
+        uses: actions/checkout@v4
+        with:
+          repository: randomstufftodorandomcsgostuff/cstrike15_src
+          path: src_2017
+
       - name: Initialize MSVC x64 Build Tools
         uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -49,6 +55,16 @@ jobs:
           xcopy /Y /I "%VCPKG_INSTALLATION_ROOT%\installed\x64-windows\bin\*.dll" C:\Games\CSGO\gameOffline64\bin\
           xcopy /Y /I "%VCPKG_INSTALLATION_ROOT%\installed\x64-windows\bin\*.dll" C:\Games\CSGO\gameOffline64\bin\x64\
 
+      - name: Generate Win64 .vcxproj files via VPC
+        shell: cmd
+        run: |
+          reg add "HKLM\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\10.0\Projects\{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}" /v DefaultProjectExtension /t REG_SZ /d vcxproj /f
+          reg add "HKLM\SOFTWARE\Microsoft\VisualStudio\10.0\Projects\{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}" /v DefaultProjectExtension /t REG_SZ /d vcxproj /f
+          cd /d C:\Games\CSGO\csgo_src\csgo_scr\src
+          if not exist devtools\bin\vpc.exe xcopy /E /I /Y C:\Games\CSGO\src_2017\devtools\bin devtools\bin
+          if not exist dx9sdk xcopy /E /I /Y C:\Games\CSGO\src_2017\dx9sdk dx9sdk
+          devtools\bin\vpc.exe /win64 /csgo +csgo_partner /nop4add /mksln csgo_x64.sln
+
       - name: Build Core x64 NO_STEAM Stack
         shell: cmd
         run: |
@@ -58,7 +74,7 @@ jobs:
             echo @echo on
             echo cd /d C:\Games\CSGO\steam_api_stub
             echo if not exist out_forwarder_x64 mkdir out_forwarder_x64
-            echo cl /nologo /O2 /MD /EHsc /LD /DWIN64 /D_WIN64 /D_WINDOWS /DSTEAM_API_EXPORTS steam_api_forwarder.cpp /Fe:out_forwarder_x64\steam_api64.dll /Fo:out_forwarder_x64\steam_api_forwarder.obj /link /IMPLIB:out_forwarder_x64\steam_api64.lib /OUT:out_forwarder_x64\steam_api64.dll user32.lib
+            echo cl /nologo /O2 /MD /EHsc /LD /DWIN64 /D_WIN64 /D_WINDOWS /DSTEAM_API_EXPORTS steam_api_forwarder.cpp /Fe:out_forwarder_x64\steam_api64.dll /Fo:out_forwarder_x64\steam_api64.obj /link /IMPLIB:out_forwarder_x64\steam_api64.lib /OUT:out_forwarder_x64\steam_api64.dll user32.lib
             echo if errorlevel 1 exit /b 1
             echo copy /Y out_forwarder_x64\steam_api64.lib C:\Games\CSGO\csgo_src\csgo_scr\src\lib\public\x64\steam_api64.lib
             echo copy /Y out_forwarder_x64\steam_api64.dll C:\Games\CSGO\gameOffline64\bin\steam_api64.dll
