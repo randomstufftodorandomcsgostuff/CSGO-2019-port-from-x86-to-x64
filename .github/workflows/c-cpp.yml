@@ -9,6 +9,7 @@ jobs:
 
     env:
       ALLOW_SOLO_PANORAMA: "1"
+      PlatformToolset: "v145"
 
     steps:
       - name: Checkout repository
@@ -63,7 +64,8 @@ jobs:
           cd /d C:\Games\CSGO\csgo_src\csgo_scr\src
           if not exist devtools\bin\vpc.exe xcopy /E /I /Y C:\Games\CSGO\src_2017\devtools\bin devtools\bin
           if not exist dx9sdk xcopy /E /I /Y C:\Games\CSGO\src_2017\dx9sdk dx9sdk
-          devtools\bin\vpc.exe /win64 /csgo +csgo_partner /nop4add /mksln csgo_x64.sln
+          if not exist thirdparty xcopy /E /I /Y C:\Games\CSGO\src_2017\thirdparty thirdparty
+          devtools\bin\vpc.exe /win64 /define:PANORAMA /csgo +csgo_partner /nop4add /mksln csgo_x64.sln
 
       - name: Build Core x64 NO_STEAM Stack
         shell: cmd
